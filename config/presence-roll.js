@@ -1,29 +1,24 @@
-/* The same shared roll rules as Studio's Presence preview. */
+/* Independent dice competition; shared by Studio preview and public Presence. */
 'use strict';
 const PresenceRoll=(()=>{
- function select(moves,dice,round,nextEligible,random=Math.random){
-  if(!Number.isInteger(dice)||dice<1||dice>100||!Number.isInteger(round)||round<1)
-   throw Error('Presence roll / round must be positive 1–100 and 1+ integers');
-  const candidates=moves.filter(m=>dice<=m.chance).sort((a,b)=>a.chance-b.chance);
-  let picked=null;
-  for(let start=0;start<candidates.length&&!picked;){
-   let end=start+1;
-   while(end<candidates.length&&candidates[end].chance===candidates[start].chance)end++;
-   // Equal-probability actions must not be biased by their stored order.
-   // Draw without replacement, checking each candidate's independent cooldown.
-   const group=candidates.slice(start,end);
-   while(group.length){
-    const index=group.length===1?0:Math.floor(random()*group.length);
-    const candidate=group.splice(index,1)[0];
-    if(round>=(nextEligible[candidate.asset_no]||0)){
-     picked=candidate;
-     break;
-    }
-   }
-   start=end;
+ function select(moves,round,nextEligible,random=Math.random){
+  if(!Number.isInteger(round)||round<1)throw Error('Presence round must be a positive integer');
+  const roll=max=>1+Math.floor(random()*max);
+  const standard=roll(100),rolls=[];
+  let highest=standard,tied=[];
+  for(const move of moves){
+   const max=move.chance; // Existing storage key; now the die size, not a percent.
+   if(!Number.isInteger(max)||max<0||max>100)throw Error('Presence die size must be an integer 0–100');
+   if(max===0)continue;
+   const points=roll(max),cooling=round<(nextEligible[move.asset_no]||0);
+   rolls.push({move,points,cooling});
+   if(cooling||points<highest)continue;
+   if(points>highest){highest=points;tied=[];}
+   tied.push(move); // A move wins a tie against Standard.
   }
+  const picked=tied.length?tied[tied.length===1?0:Math.floor(random()*tied.length)]:null;
   if(picked)nextEligible[picked.asset_no]=round+picked.cooldown+1;
-  return {picked,matched:candidates.length};
+  return {picked,standard,rolls};
  }
  return Object.freeze({select});
 })();

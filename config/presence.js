@@ -242,8 +242,7 @@
   function chooseNext(p, previous) {
     if (previous.type==='move'||!p.ready) return {type:'idle',url:p.friend.idle};
     p.round++;
-    const dice=Math.floor(Math.random()*100)+1;
-    const result=PresenceRoll.select(p.friend.moves,dice,p.round,p.eligible);
+    const result=PresenceRoll.select(p.friend.moves,p.round,p.eligible,Math.random);
     return result.picked?{type:'move',url:p.cached.get(result.picked.asset_no)}:{type:'idle',url:p.friend.idle};
   }
 
